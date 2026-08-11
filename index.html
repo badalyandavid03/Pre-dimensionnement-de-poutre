@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dimensionnement poutre acier — pré-dimensionnement EC3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EAEFF3;
+    --paper2:#F5F7F9;
+    --grid:#CBD6DF;
+    --ink:#1E3A5F;
+    --ink-soft:#3F5E82;
+    --steel:#5B6670;
+    --steel-light:#8A96A0;
+    --accent:#DD5B12;
+    --accent-dark:#B8480A;
+    --good:#2F7A52;
+    --good-bg:#E4F1E9;
+    --bad:#B3261E;
+    --bad-bg:#FBE7E6;
+    --white:#FFFFFF;
+    --line:#B9C6D0;
+    --font-display:'IBM Plex Sans',-apple-system,Helvetica,Arial,sans-serif;
+    --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:var(--font-display);
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size:24px 24px;
+    padding:16px;
+    line-height:1.45;
+  }
+  .sheet{
+    max-width:980px;
+    margin:0 auto;
+    background:var(--paper2);
+    border:2px solid var(--ink);
+    box-shadow:0 0 0 5px var(--paper), 0 4px 18px rgba(30,58,95,0.18);
+  }
+  .titleblock{
+    border-bottom:2px solid var(--ink);
+    padding:18px 20px;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    gap:14px;
+    align-items:flex-end;
+    background:
+      repeating-linear-gradient(135deg, rgba(30,58,95,0.035) 0px, rgba(30,58,95,0.035) 1px, transparent 1px, transparent 10px);
+  }
+  .titleblock h1{
+    margin:0 0 4px 0;
+    font-size:1.35rem;
+    letter-spacing:0.02em;
+    color:var(--ink);
+    font-weight:700;
+  }
+  .titleblock .subtitle{
+    margin:0;
+    color:var(--steel);
+    font-size:0.85rem;
+  }
+  .titleblock-meta{
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+  }
+  .titleblock-meta div{display:flex;flex-direction:column;gap:2px;}
+  .titleblock-meta span{
+    font-size:0.62rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--steel-light);
+  }
+  .titleblock-meta strong{
+    font-family:var(--font-mono);
+    font-size:0.8rem;
+    color:var(--ink);
+    font-weight:600;
+  }
+
+  main.content{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:0;
+  }
+  @media(min-width:760px){
+    main.content{grid-template-columns:1fr 1.15fr;}
+    .form-panel{border-right:2px solid var(--ink);}
+  }
+
+  .panel{padding:20px;}
+  .panel h2{
+    font-size:0.78rem;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 16px 0;
+    padding-bottom:8px;
+    border-bottom:1px solid var(--line);
+  }
+
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block;
+    font-size:0.72rem;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--steel);
+    margin-bottom:5px;
+    font-weight:600;
+  }
+  .field .hint{
+    font-size:0.72rem;
+    color:var(--steel-light);
+    margin-top:4px;
+    font-style:italic;
+  }
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  input[type=number], select{
+    width:100%;
+    font-family:var(--font-mono);
+    font-size:0.92rem;
+    padding:9px 10px;
+    border:1.5px solid var(--line);
+    background:var(--white);
+    color:var(--ink);
+    border-radius:3px;
+    appearance:none;
+    -webkit-appearance:none;
+  }
+  select{
+    font-family:var(--font-display);
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0L5 6L10 0Z' fill='%235B6670'/></svg>");
+    background-repeat:no-repeat;
+    background-position:right 10px center;
+    padding-right:28px;
+  }
+  input:focus-visible, select:focus-visible, button:focus-visible{
+    outline:2.5px solid var(--accent);
+    outline-offset:1px;
+  }
+  .unit-suffix{
+    font-family:var(--font-mono);
+    font-size:0.7rem;
+    color:var(--steel-light);
+    margin-top:3px;
+  }
+  .note-box{
+    font-size:0.75rem;
+    color:var(--ink-soft);
+    background:#FDEEE3;
+    border:1px solid #EBC49C;
+    padding:8px 10px;
+    border-radius:3px;
+    margin-top:4px;
+    display:none;
+  }
+  .note-box.visible{display:block;}
+
+  button.calc-btn{
+    width:100%;
+    background:var(--accent);
+    color:var(--white);
+    border:none;
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:0.92rem;
+    letter-spacing:0.02em;
+    padding:13px 16px;
+    border-radius:3px;
+    cursor:pointer;
+    margin-top:6px;
+    transition:background 0.15s ease;
+  }
+  button.calc-btn:hover{background:var(--accent-dark);}
+  button.reset-btn{
+    width:100%;
+    background:transparent;
+    color:var(--steel);
+    border:1.5px solid var(--line);
+    font-family:var(--font-display);
+    font-size:0.8rem;
+    padding:8px 16px;
+    border-radius:3px;
+    cursor:pointer;
+    margin-top:8px;
+  }
+  button.reset-btn:hover{border-color:var(--steel);}
+  @media (prefers-reduced-motion: reduce){
+    button.calc-btn{transition:none;}
+  }
+
+  .empty-state{
+    color:var(--steel-light);
+    font-size:0.88rem;
+    padding:30px 10px;
+    text-align:center;
+    border:1.5px dashed var(--line);
+    border-radius:4px;
+  }
+  .error-state{
+    color:var(--bad);
+    background:var(--bad-bg);
+    border:1.5px solid var(--bad);
+    border-radius:4px;
+    padding:14px;
+    font-size:0.85rem;
+  }
+  .result-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .result-profile-name{
+    font-family:var(--font-mono);
+    font-size:1.45rem;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .result-profile-weight{
+    font-family:var(--font-mono);
+    font-size:0.85rem;
+    color:var(--steel);
+  }
+  .checks{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-bottom:16px;
+  }
+  .check-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:0.82rem;
+    padding:8px 10px;
+    border-radius:3px;
+    background:var(--good-bg);
+    border:1px solid var(--good);
+  }
+  .check-row .badge{
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:0.75rem;
+    color:var(--good);
+    min-width:26px;
+  }
+  .check-row .detail{color:var(--ink-soft);font-family:var(--font-mono);font-size:0.78rem;}
+  .check-row .label{font-weight:600;color:var(--ink);min-width:110px;}
+
+  .diagram-wrap{
+    background:var(--white);
+    border:1.5px solid var(--line);
+    border-radius:4px;
+    padding:10px;
+    margin-bottom:14px;
+  }
+  .diagram-wrap svg{width:100%;height:auto;display:block;}
+  .diagram-caption{
+    font-family:var(--font-mono);
+    font-size:0.72rem;
+    color:var(--steel);
+    text-align:center;
+    margin-top:2px;
+  }
+
+  table.props{
+    width:100%;
+    border-collapse:collapse;
+    font-family:var(--font-mono);
+    font-size:0.78rem;
+    margin-bottom:14px;
+  }
+  table.props td{
+    padding:5px 6px;
+    border-bottom:1px solid var(--line);
+  }
+  table.props td:first-child{color:var(--steel);width:55%;}
+  table.props td:last-child{color:var(--ink);font-weight:600;text-align:right;}
+
+  .notes{
+    font-size:0.74rem;
+    color:var(--steel);
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:10px 12px;
+  }
+  .notes ul{margin:4px 0 0 0;padding-left:18px;}
+  .notes li{margin-bottom:3px;}
+
+  footer.disclaimer{
+    border-top:2px solid var(--ink);
+    padding:12px 20px;
+    font-size:0.72rem;
+    color:var(--steel);
+    background:var(--paper);
+  }
+  footer.disclaimer strong{color:var(--bad);}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="titleblock">
+    <div>
+      <h1>DIMENSIONNEMENT POUTRE ACIER</h1>
+      <p class="subtitle">Pré-dimensionnement en flexion simple — IPE / HEA / HEB / UPN / tubes</p>
+    </div>
+    <div class="titleblock-meta">
+      <div><span>Norme</span><strong>NF EN 1993-1-1</strong></div>
+      <div><span>Unités</span><strong>kN · m · MPa</strong></div>
+      <div><span>Date</span><strong id="todayDate">—</strong></div>
+    </div>
+  </header>
+
+  <main class="content">
+    <section class="panel form-panel">
+      <h2>1 — Paramètres de la poutre</h2>
+      <form id="beamForm">
+
+        <div class="field">
+          <label for="lengthInput">Longueur de la poutre (m)</label>
+          <input type="number" id="lengthInput" value="5" min="0.3" max="30" step="0.1" required>
+        </div>
+
+        <div class="field">
+          <label for="supportSelect">Type d'appuis</label>
+          <select id="supportSelect">
+            <option value="simple">Simplement appuyée</option>
+            <option value="cantilever">Console / porte-à-faux</option>
+            <option value="fixedfixed">Encastrée-encastrée</option>
+            <option value="propped">Encastrée-appuyée</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="loadTypeSelect">Type de charge</label>
+          <select id="loadTypeSelect">
+            <option value="udl">Répartie uniforme</option>
+            <option value="point">Ponctuelle</option>
+          </select>
+          <div class="hint" id="loadPositionHint"></div>
+          <div class="note-box" id="proppedNote">Charge ponctuelle non disponible pour cet appui dans cette version — calcul basé sur une charge répartie.</div>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="loadGInput">Charge permanente G</label>
+            <input type="number" id="loadGInput" value="10" min="0" step="0.1">
+            <div class="unit-suffix" id="unitG">kN/m</div>
+          </div>
+          <div class="field">
+            <label for="loadQInput">Charge d'exploitation Q</label>
+            <input type="number" id="loadQInput" value="5" min="0" step="0.1">
+            <div class="unit-suffix" id="unitQ">kN/m</div>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="steelSelect">Nuance d'acier</label>
+            <select id="steelSelect">
+              <option value="235">S235</option>
+              <option value="275">S275</option>
+              <option value="355">S355</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="deflSelect">Flèche admissible</label>
+            <select id="deflSelect">
+              <option value="200">L / 200</option>
+              <option value="250">L / 250</option>
+              <option value="300" selected>L / 300</option>
+              <option value="400">L / 400</option>
+              <option value="500">L / 500</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="familySelect">Famille de profilé</label>
+          <select id="familySelect">
+            <option value="IPE">IPE</option>
+            <option value="HEA">HEA</option>
+            <option value="HEB">HEB</option>
+            <option value="UPN">UPN (fers U)</option>
+            <option value="TUBE">Tubes carrés / rectangulaires</option>
+            <option value="ALL">Toutes (IPE/HEA/HEB — profil le plus léger)</option>
+          </select>
+          <div class="hint" id="familyHint"></div>
+        </div>
+
+        <button type="submit" class="calc-btn" id="calcBtn">Calculer le dimensionnement</button>
+        <button type="button" class="reset-btn" id="resetBtn">Réinitialiser les valeurs</button>
+      </form>
+    </section>
+
+    <section class="panel result-panel">
+      <h2>2 — Résultat</h2>
+      <div id="resultContent">
+        <div class="empty-state">Renseignez les paramètres à gauche puis lancez le calcul pour obtenir le profilé recommandé et son schéma de section.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="disclaimer">
+    <strong>⚠ Outil de pré-dimensionnement indicatif.</strong> Il ne remplace pas une note de calcul signée par un ingénieur structure. Non couverts par ce calcul&nbsp;: résistance au cisaillement, déversement (flambement latéral), résistance des assemblages, effets du feu. Classification de section supposée en classe 1 ou 2 (calcul plastique valable). γM0 = 1,0 (Annexe Nationale française). Combinaison ELU&nbsp;: 1,35G + 1,5Q. Vérification ELS (flèche) en combinaison caractéristique G + Q. Pour les tubes&nbsp;: propriétés calculées à partir des dimensions nominales avec angles vifs (simplification usuelle) — les tubes réels ont des angles arrondis, à vérifier auprès du fournisseur pour un projet réel.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('fr-FR');
+
+  // ---------------------------------------------------------------------
+  // Catalogues de profilés (source: fabricants européens, normes EN 10034 / EN 10279)
+  // ---------------------------------------------------------------------
+  let IPE = [], HEA = [], HEB = [], UPN = [], TUBE_SIZES = [], TUBE = [];
+  let catalogueReady = false;
+  let catalogueError = null;
+
+  function buildTubeCatalog(){
+    return TUBE_SIZES.map(function(s){
+      const h=s.h, b=s.b, t=s.t;
+      const hi=h-2*t, bi=b-2*t;
+      const A_mm2 = h*b - hi*bi;
+      const Iy_mm4 = (b*Math.pow(h,3) - bi*Math.pow(hi,3))/12;
+      const Wely_mm3 = 2*Iy_mm4/h;
+      const Wply_mm3 = (b*h*h - bi*hi*hi)/4;
+      const name = (h===b) ? ('Tube carré '+h+'×'+b+'×'+t) : ('Tube rect. '+h+'×'+b+'×'+t);
+      return {
+        d:name, h:h, b:b, tw:t, tf:t, t:t,
+        A: A_mm2/100,
+        G: 0.785*(A_mm2/100),
+        Iy: Iy_mm4/1e4,
+        Wely: Wely_mm3/1000,
+        Wply: Wply_mm3/1000
+      };
+    });
+  }
+
+  async function loadCatalogue(){
+    try{
+      const resp = await fetch('catalogue.json');
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      const data = await resp.json();
+      IPE = data.IPE || [];
+      HEA = data.HEA || [];
+      HEB = data.HEB || [];
+      UPN = data.UPN || [];
+      TUBE_SIZES = data.TUBE_SIZES || [];
+      TUBE = buildTubeCatalog();
+      FAMILIES = { IPE:IPE, HEA:HEA, HEB:HEB, UPN:UPN, TUBE:TUBE };
+      catalogueReady = true;
+    }catch(err){
+      catalogueError = err;
+      catalogueReady = false;
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Configurations appuis / charges : formules classiques RDM
+  // ---------------------------------------------------------------------
+  const SUPPORTS = {
+    simple: {
+      label:'Simplement appuyée',
+      loads:{
+        udl:{ label:'Répartie uniforme sur toute la portée',
+          M:(w,L)=>w*L*L/8, V:(w,L)=>w*L/2,
+          defl:(w,Lmm,EI)=>5*w*Math.pow(Lmm,4)/(384*EI),
+          posLabel:'Fléche maximale à mi-travée' },
+        point:{ label:'Ponctuelle au milieu de la travée',
+          M:(P,L)=>P*L/4, V:(P,L)=>P/2,
+          defl:(P,Lmm,EI)=>P*Math.pow(Lmm,3)/(48*EI),
+          posLabel:'Fléche maximale à mi-travée' }
+      }
+    },
+    cantilever:{
+      label:'Console / porte-à-faux',
+      loads:{
+        udl:{ label:'Répartie uniforme sur toute la longueur',
+          M:(w,L)=>w*L*L/2, V:(w,L)=>w*L,
+          defl:(w,Lmm,EI)=>w*Math.pow(Lmm,4)/(8*EI),
+          posLabel:'Fléche maximale en bout libre' },
+        point:{ label:'Ponctuelle en bout libre',
+          M:(P,L)=>P*L, V:(P,L)=>P,
+          defl:(P,Lmm,EI)=>P*Math.pow(Lmm,3)/(3*EI),
+          posLabel:'Fléche maximale en bout libre' }
+      }
+    },
+    fixedfixed:{
+      label:'Encastrée-encastrée',
+      loads:{
+        udl:{ label:'Répartie uniforme sur toute la portée',
+          M:(w,L)=>w*L*L/12, V:(w,L)=>w*L/2,
+          defl:(w,Lmm,EI)=>w*Math.pow(Lmm,4)/(384*EI),
+          posLabel:'Moment max aux appuis · fléche max à mi-travée' },
+        point:{ label:'Ponctuelle au milieu de la travée',
+          M:(P,L)=>P*L/8, V:(P,L)=>P/2,
+          defl:(P,Lmm,EI)=>P*Math.pow(Lmm,3)/(192*EI),
+          posLabel:'Moment max aux appuis et à mi-travée' }
+      }
+    },
+    propped:{
+      label:'Encastrée-appuyée',
+      loads:{
+        udl:{ label:'Répartie uniforme sur toute la portée',
+          M:(w,L)=>w*L*L/8, V:(w,L)=>5*w*L/8,
+          defl:(w,Lmm,EI)=>w*Math.pow(Lmm,4)/(185*EI),
+          posLabel:'Moment max à l\'encastrement · fléche approchée (≈0,42L)' }
+      }
+    }
+  };
+
+  let FAMILIES = { IPE:IPE, HEA:HEA, HEB:HEB, UPN:UPN, TUBE:TUBE };
+  const FAMILY_LABELS = { IPE:'IPE 600', HEA:'HEA 600', HEB:'HEB 600', UPN:'UPN 400', TUBE:'tubes testés', ALL:'HEB 600 / IPE 600' };
+  const FAMILY_HINTS = {
+    IPE:'Profilé en I, la référence pour les poutres de plancher.',
+    HEA:'Profilé en H léger, bonne tenue en compression.',
+    HEB:'Profilé en H renforcé, pour charges plus importantes.',
+    UPN:'Fer en U, souvent utilisé en linteau ou poutre secondaire.',
+    TUBE:'Section creuse — propriétés calculées, angles vifs supposés (voir note en bas de page).',
+    ALL:'Recherche le profil le plus léger parmi IPE, HEA et HEB.'
+  };
+
+  const form = document.getElementById('beamForm');
+  const lengthInput = document.getElementById('lengthInput');
+  const supportSelect = document.getElementById('supportSelect');
+  const loadTypeSelect = document.getElementById('loadTypeSelect');
+  const loadGInput = document.getElementById('loadGInput');
+  const loadQInput = document.getElementById('loadQInput');
+  const unitG = document.getElementById('unitG');
+  const unitQ = document.getElementById('unitQ');
+  const steelSelect = document.getElementById('steelSelect');
+  const deflSelect = document.getElementById('deflSelect');
+  const familySelect = document.getElementById('familySelect');
+  const familyHint = document.getElementById('familyHint');
+  const resultContent = document.getElementById('resultContent');
+  const proppedNote = document.getElementById('proppedNote');
+  const loadPositionHint = document.getElementById('loadPositionHint');
+  const resetBtn = document.getElementById('resetBtn');
+  const calcBtn = document.getElementById('calcBtn');
+
+  function fmt(n, dec){
+    if(dec===undefined) dec=1;
+    return n.toLocaleString('fr-FR', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+  }
+
+  function updateUI(){
+    const support = supportSelect.value;
+    const pointOpt = loadTypeSelect.querySelector('option[value="point"]');
+    if(support === 'propped'){
+      pointOpt.disabled = true;
+      if(loadTypeSelect.value === 'point') loadTypeSelect.value = 'udl';
+      proppedNote.classList.add('visible');
+    } else {
+      pointOpt.disabled = false;
+      proppedNote.classList.remove('visible');
+    }
+    const loadType = loadTypeSelect.value;
+    const unit = loadType === 'udl' ? 'kN/m' : 'kN';
+    unitG.textContent = unit;
+    unitQ.textContent = unit;
+    const cfg = SUPPORTS[support].loads[loadType] || SUPPORTS[support].loads.udl;
+    loadPositionHint.textContent = cfg.label;
+    familyHint.textContent = FAMILY_HINTS[familySelect.value] || '';
+  }
+  supportSelect.addEventListener('change', updateUI);
+  loadTypeSelect.addEventListener('change', updateUI);
+  familySelect.addEventListener('change', updateUI);
+  updateUI();
+
+  calcBtn.disabled = true;
+  calcBtn.textContent = 'Chargement du catalogue…';
+  resultContent.innerHTML = '<div class="empty-state">Chargement du catalogue de profilés…</div>';
+  loadCatalogue().then(function(){
+    if(catalogueReady){
+      calcBtn.disabled = false;
+      calcBtn.textContent = 'Calculer le dimensionnement';
+      const total = IPE.length + HEA.length + HEB.length + UPN.length + TUBE.length;
+      resultContent.innerHTML = '<div class="empty-state">Catalogue chargé (' + total + ' profilés). Renseignez les paramètres à gauche puis lancez le calcul.</div>';
+    } else {
+      calcBtn.disabled = true;
+      calcBtn.textContent = 'Catalogue indisponible';
+      resultContent.innerHTML = '<div class="error-state"><strong>Le catalogue n\'a pas pu être chargé.</strong><br><br>'
+        + 'Cette page doit être servie par un serveur web (http/https) — elle ne fonctionne pas en ouverture directe du fichier (double-clic / file://). '
+        + 'Vérifiez aussi que <code>catalogue.json</code> se trouve bien dans le même dossier que cette page sur le serveur.'
+        + '<br><br><span style="font-family:var(--font-mono);font-size:0.7rem;">Détail technique : ' + (catalogueError ? catalogueError.message : 'erreur inconnue') + '</span></div>';
+    }
+  });
+
+  resetBtn.addEventListener('click', function(){
+    lengthInput.value = 5;
+    supportSelect.value = 'simple';
+    loadTypeSelect.value = 'udl';
+    loadGInput.value = 10;
+    loadQInput.value = 5;
+    steelSelect.value = '235';
+    deflSelect.value = '300';
+    familySelect.value = 'IPE';
+    updateUI();
+    resultContent.innerHTML = '<div class="empty-state">Renseignez les paramètres à gauche puis lancez le calcul pour obtenir le profilé recommandé et son schéma de section.</div>';
+  });
+
+  // ---- Dimension-line helper (shared by all shapes) ----
+  function dimLines(X0,Y0,xRight,yBot,cx,hVal,bVal){
+    const dimX = xRight + 30;
+    const dimY = yBot + 26;
+    return {
+      dimX:dimX, dimY:dimY,
+      svg: `
+      <line x1="${xRight}" y1="${Y0}" x2="${dimX}" y2="${Y0}" stroke="#5B6670" stroke-width="1"/>
+      <line x1="${xRight}" y1="${yBot}" x2="${dimX}" y2="${yBot}" stroke="#5B6670" stroke-width="1"/>
+      <line x1="${dimX}" y1="${Y0}" x2="${dimX}" y2="${yBot}" stroke="#5B6670" stroke-width="1"/>
+      <line x1="${dimX-4}" y1="${Y0}" x2="${dimX+4}" y2="${Y0}" stroke="#5B6670" stroke-width="1"/>
+      <line x1="${dimX-4}" y1="${yBot}" x2="${dimX+4}" y2="${yBot}" stroke="#5B6670" stroke-width="1"/>
+      <text x="${dimX+8}" y="${(Y0+yBot)/2}" font-family="IBM Plex Mono, monospace" font-size="11" fill="#1E3A5F" transform="rotate(90 ${dimX+8} ${(Y0+yBot)/2})" text-anchor="middle">h = ${hVal} mm</text>
+
+      <line x1="${X0}" y1="${yBot+10}" x2="${X0}" y2="${dimY}" stroke="#5B6670" stroke-width="1"/>
+      <line x1="${xRight}" y1="${yBot+10}" x2="${xRight}" y2="${dimY}" stroke="#5B6670" stroke-width="1"/>
+      <line x1="${X0}" y1="${dimY}" x2="${xRight}" y2="${dimY}" stroke="#5B6670" stroke-width="1"/>
+      <line x1="${X0}" y1="${dimY-4}" x2="${X0}" y2="${dimY+4}" stroke="#5B6670" stroke-width="1"/>
+      <line x1="${xRight}" y1="${dimY-4}" x2="${xRight}" y2="${dimY+4}" stroke="#5B6670" stroke-width="1"/>
+      <text x="${cx}" y="${dimY+16}" font-family="IBM Plex Mono, monospace" font-size="11" fill="#1E3A5F" text-anchor="middle">b = ${bVal} mm</text>`
+    };
+  }
+
+  function drawIH(p){
+    const areaW=200, areaH=230, X0=70, Y0=24;
+    const scale = Math.min(areaW/p.b, areaH/p.h);
+    const dB=p.b*scale, dH=p.h*scale;
+    const dTf=Math.max(p.tf*scale,2), dTw=Math.max(p.tw*scale,2);
+    const cx=X0+dB/2, yBot=Y0+dH, xRight=X0+dB;
+    const path=['M',X0,Y0,'L',xRight,Y0,'L',xRight,Y0+dTf,'L',cx+dTw/2,Y0+dTf,
+      'L',cx+dTw/2,yBot-dTf,'L',xRight,yBot-dTf,'L',xRight,yBot,'L',X0,yBot,
+      'L',X0,yBot-dTf,'L',cx-dTw/2,yBot-dTf,'L',cx-dTw/2,Y0+dTf,'L',X0,Y0+dTf,'Z'].join(' ');
+    const dl = dimLines(X0,Y0,xRight,yBot,cx,p.h,p.b);
+    return {
+      caption:'tw = '+p.tw+' mm · tf = '+p.tf+' mm',
+      svg:`<svg viewBox="0 0 ${dl.dimX+60} ${dl.dimY+22}" xmlns="http://www.w3.org/2000/svg">
+        <path d="${path}" fill="#DCE4EA" stroke="#1E3A5F" stroke-width="1.6"/>
+        ${dl.svg}
+        <text x="${cx}" y="${dl.dimY+34}" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#5B6670" text-anchor="middle">tw = ${p.tw} mm · tf = ${p.tf} mm</text>
+      </svg>`
+    };
+  }
+
+  function drawU(p){
+    const areaW=200, areaH=230, X0=70, Y0=24;
+    const scale = Math.min(areaW/p.b, areaH/p.h);
+    const dB=p.b*scale, dH=p.h*scale;
+    const dTf=Math.max(p.tf*scale,2), dTw=Math.max(p.tw*scale,2);
+    const yBot=Y0+dH, xRight=X0+dB, cx=X0+dB/2;
+    const path=['M',X0,Y0,'L',xRight,Y0,'L',xRight,Y0+dTf,'L',X0+dTw,Y0+dTf,
+      'L',X0+dTw,yBot-dTf,'L',xRight,yBot-dTf,'L',xRight,yBot,'L',X0,yBot,'Z'].join(' ');
+    const dl = dimLines(X0,Y0,xRight,yBot,cx,p.h,p.b);
+    return {
+      caption:'tw = '+p.tw+' mm (âme) · tf = '+p.tf+' mm (aile)',
+      svg:`<svg viewBox="0 0 ${dl.dimX+60} ${dl.dimY+22}" xmlns="http://www.w3.org/2000/svg">
+        <path d="${path}" fill="#DCE4EA" stroke="#1E3A5F" stroke-width="1.6"/>
+        ${dl.svg}
+        <text x="${cx}" y="${dl.dimY+34}" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#5B6670" text-anchor="middle">tw = ${p.tw} mm · tf = ${p.tf} mm</text>
+      </svg>`
+    };
+  }
+
+  function drawTube(p){
+    const areaW=200, areaH=230, X0=70, Y0=24;
+    const scale = Math.min(areaW/p.b, areaH/p.h);
+    const dB=p.b*scale, dH=p.h*scale;
+    const dT=Math.max(p.t*scale,1.5);
+    const yBot=Y0+dH, xRight=X0+dB, cx=X0+dB/2;
+    const dl = dimLines(X0,Y0,xRight,yBot,cx,p.h,p.b);
+    return {
+      caption:'Épaisseur de paroi t = '+p.t+' mm',
+      svg:`<svg viewBox="0 0 ${dl.dimX+60} ${dl.dimY+22}" xmlns="http://www.w3.org/2000/svg">
+        <rect x="${X0}" y="${Y0}" width="${dB}" height="${dH}" fill="#DCE4EA" stroke="#1E3A5F" stroke-width="1.6"/>
+        <rect x="${X0+dT}" y="${Y0+dT}" width="${dB-2*dT}" height="${dH-2*dT}" fill="#F5F7F9" stroke="#1E3A5F" stroke-width="1.1"/>
+        ${dl.svg}
+        <text x="${cx}" y="${dl.dimY+34}" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#5B6670" text-anchor="middle">épaisseur de paroi t = ${p.t} mm</text>
+      </svg>`
+    };
+  }
+
+  function drawProfileSVG(p, shape){
+    if(shape==='u') return drawU(p);
+    if(shape==='tube') return drawTube(p);
+    return drawIH(p);
+  }
+
+  function pickProfile(catalog, WplReq, deltaAdm, qServ, Lmm, deflFn){
+    const E = 210000;
+    const sorted = catalog.slice().sort((a,b)=>a.G-b.G);
+    for(const p of sorted){
+      if(p.Wply >= WplReq){
+        const I_mm4 = p.Iy*1e4;
+        const EI = E*I_mm4;
+        const delta = deflFn(qServ, Lmm, EI);
+        if(delta <= deltaAdm){
+          return {profile:p, delta:delta};
+        }
+      }
+    }
+    return null;
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+
+    if(!catalogueReady){
+      resultContent.innerHTML = '<div class="error-state">Le catalogue n\'est pas encore chargé. Réessayez dans un instant.</div>';
+      return;
+    }
+
+    const L = parseFloat(lengthInput.value);
+    const support = supportSelect.value;
+    let loadType = loadTypeSelect.value;
+    if(support === 'propped') loadType = 'udl';
+    const G = parseFloat(loadGInput.value) || 0;
+    const Q = parseFloat(loadQInput.value) || 0;
+    const fy = parseFloat(steelSelect.value);
+    const deflDenom = parseFloat(deflSelect.value);
+    const familyKey = familySelect.value;
+
+    if(!(L > 0)){
+      resultContent.innerHTML = '<div class="error-state">Merci de renseigner une longueur de poutre valide (&gt; 0).</div>';
+      return;
+    }
+    if(G <= 0 && Q <= 0){
+      resultContent.innerHTML = '<div class="error-state">Merci de renseigner au moins une charge non nulle (G ou Q).</div>';
+      return;
+    }
+
+    const cfg = SUPPORTS[support].loads[loadType];
+    const qEd = 1.35*G + 1.5*Q;
+    const qServ = G + Q;
+    const Lmm = L*1000;
+
+    const MEd = cfg.M(qEd, L);
+    const VEd = cfg.V(qEd, L);
+    const WplReq = 1000*MEd/fy;
+    const deltaAdm = Lmm/deflDenom;
+
+    const qServForDefl = loadType === 'udl' ? qServ : qServ*1000;
+
+    let catalog;
+    if(familyKey === 'ALL'){
+      catalog = IPE.concat(HEA, HEB);
+    } else {
+      catalog = FAMILIES[familyKey];
+    }
+    const shape = (familyKey === 'UPN') ? 'u' : (familyKey === 'TUBE') ? 'tube' : 'ih';
+
+    const result = pickProfile(catalog, WplReq, deltaAdm, qServForDefl, Lmm, cfg.defl);
+
+    if(!result){
+      resultContent.innerHTML = `
+        <div class="error-state">
+          Aucun profilé de la plage testée (jusqu'à ${FAMILY_LABELS[familyKey]}) ne satisfait à la fois la résistance et la flèche pour ces paramètres.<br><br>
+          <strong>Valeurs requises :</strong><br>
+          Module plastique minimal Wpl ≥ ${fmt(WplReq,1)} cm³<br>
+          Flèche admissible : ${fmt(deltaAdm,1)} mm<br><br>
+          Essayez une nuance d'acier supérieure, une autre famille de profilé, ou vérifiez la portée / les charges saisies.
+        </div>`;
+      return;
+    }
+
+    const p = result.profile;
+    const bendingMargin = ((p.Wply/WplReq - 1)*100);
+    const deflMargin = ((deltaAdm/result.delta - 1)*100);
+    const drawing = drawProfileSVG(p, shape);
+
+    let extraNote = '';
+    if(familyKey === 'TUBE'){
+      extraNote = '<li>Tube : propriétés calculées à partir des dimensions nominales, angles vifs supposés (léger surdimensionnement de la capacité réelle — voir note en bas de page)</li>';
+    }
+
+    resultContent.innerHTML = `
+      <div class="result-header">
+        <div class="result-profile-name">${p.d}</div>
+        <div class="result-profile-weight">${fmt(p.G,1)} kg/m</div>
+      </div>
+
+      <div class="checks">
+        <div class="check-row">
+          <span class="badge">OK</span>
+          <span class="label">Résistance ELU</span>
+          <span class="detail">Wpl = ${fmt(p.Wply,1)} cm³ ≥ ${fmt(WplReq,1)} cm³ requis (marge +${fmt(bendingMargin,0)}%)</span>
+        </div>
+        <div class="check-row">
+          <span class="badge">OK</span>
+          <span class="label">Flèche ELS</span>
+          <span class="detail">${fmt(result.delta,1)} mm ≤ ${fmt(deltaAdm,1)} mm admissible (marge +${fmt(deflMargin,0)}%)</span>
+        </div>
+      </div>
+
+      <div class="diagram-wrap">
+        ${drawing.svg}
+      </div>
+      <div class="diagram-caption">Section ${p.d} — schéma indicatif, congés de raccordement non représentés</div>
+
+      <table class="props">
+        <tr><td>Moment fléchissant M_Ed (ELU)</td><td>${fmt(MEd,2)} kN·m</td></tr>
+        <tr><td>Effort tranchant V_Ed (ELU)</td><td>${fmt(VEd,2)} kN</td></tr>
+        <tr><td>Moment d'inertie Iy</td><td>${fmt(p.Iy,0)} cm⁴</td></tr>
+        <tr><td>Module élastique Wel,y</td><td>${fmt(p.Wely,1)} cm³</td></tr>
+        <tr><td>Module plastique Wpl,y</td><td>${fmt(p.Wply,1)} cm³</td></tr>
+        <tr><td>Aire de section A</td><td>${fmt(p.A,2)} cm²</td></tr>
+        <tr><td>${cfg.posLabel}</td><td>—</td></tr>
+      </table>
+
+      <div class="notes">
+        Hypothèses de calcul :
+        <ul>
+          <li>Combinaison ELU : 1,35×G + 1,5×Q · combinaison ELS : G + Q</li>
+          <li>γM0 = 1,0 · module de Young E = 210 000 MPa · section classe 1/2 supposée</li>
+          <li>Cisaillement, déversement et assemblages non vérifiés dans ce calcul</li>
+          ${extraNote}
+        </ul>
+      </div>
+    `;
+  });
+
+})();
+</script>
+</body>
+</html>
